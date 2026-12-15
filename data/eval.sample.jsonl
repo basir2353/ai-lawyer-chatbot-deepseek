@@ -1,0 +1,2 @@
+{"question": "What is the main obligation described in the contract?", "note": "Replace with questions tied to your held-out PDFs after indexing."}
+{"question": "What happens if either party terminates early?", "note": "Use for eval.py after you add real PDFs."}

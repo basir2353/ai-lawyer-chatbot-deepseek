@@ -1,47 +1,36 @@
-from langchain_community.document_loaders import PDFPlumberLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_ollama import OllamaEmbeddings
-from langchain_community.vectorstores import FAISS
+"""
+Build or refresh the FAISS index from a PDF.
 
-pdfs_directory = "pdfs/"
+Usage:
+  python vector_database.py
+  python vector_database.py --pdf pdfs/your.pdf
+"""
 
-def upload_pdf(file):
-    with open(pdfs_directory + file.name, "wb") as f:
-        f.write(file.getbuffer())
+from __future__ import annotations
 
-def load_pdf(file_path):
-    loader = PDFPlumberLoader(file_path)
-    documents = loader.load()
-    return documents
+import argparse
+from pathlib import Path
 
-file_path = 'pdfs/new.pdf'
-documents = load_pdf(file_path)
-#print("PDF pages: ",len(documents))
-
-def create_chunks(documents):
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200,
-        add_start_index=True
-    )
-    
-    text_chunks = text_splitter.split_documents(documents)
-    return text_chunks
-
-file_path = "pdfs/new.pdf"
-documents = load_pdf(file_path)
-text_chunks = create_chunks(documents)
-
-# print("Text Chunks:", len(text_chunks))
+from rag_core import FAISS_DB_PATH, PDFS_DIR, ingest_pdf
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pdf", type=str, default=None, help="PDF path (default: first in pdfs/)")
+    args = parser.parse_args()
 
-ollama_model_name="deepseek-r1:1.5b"
+    PDFS_DIR.mkdir(parents=True, exist_ok=True)
+    pdf_path = Path(args.pdf) if args.pdf else None
+    if pdf_path is None:
+        pdfs = sorted(PDFS_DIR.glob("*.pdf"))
+        if not pdfs:
+            print(f"Add a PDF to {PDFS_DIR} or pass --pdf")
+            return
+        pdf_path = pdfs[0]
 
-def  get_embedding_model(ollama_model_name):
-    embeddings = OllamaEmbeddings(model=ollama_model_name)
-    return embeddings
+    ingest_pdf(pdf_path)
+    print(f"Indexed {pdf_path} -> {FAISS_DB_PATH}")
 
-FAISS_DB_PATH="vectorstore/db_faiss"
-faiss_db= FAISS.from_documents(text_chunks,get_embedding_model(ollama_model_name))
-faiss_db.save_local(FAISS_DB_PATH)
+
+if __name__ == "__main__":
+    main()

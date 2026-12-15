@@ -1,0 +1,8 @@
+# Optional — GPU fine-tuning (install separately from main requirements.txt)
+unsloth
+datasets
+trl
+peft
+accelerate
+bitsandbytes
+transformers>=4.43.0

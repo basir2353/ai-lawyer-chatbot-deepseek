@@ -1,6 +1,14 @@
-# Project README
+# AI Legal Assistant (DeepSeek + RAG)
 
-This is a Python project with three Python files representing different phases of the project. Below are the instructions for setting up the environment and running the project.
+Streamlit app for **legal PDF Q&A** using **RAG** (FAISS + Ollama embeddings) and **LLM** inference (Groq or Ollama). Optional **QLoRA fine-tuning** under `training/`.
+
+**Final year project documentation (full overview, flows, UI):**  
+[`docs/FINAL_YEAR_PROJECT_DOCUMENTATION.md`](docs/FINAL_YEAR_PROJECT_DOCUMENTATION.md)  
+**Report chapter mapping:** [`docs/REPORT_CHAPTER_OUTLINE.md`](docs/REPORT_CHAPTER_OUTLINE.md)
+
+---
+
+This repository also includes phased Python modules for incremental development. Below are setup and run instructions.
 
 ---
 
@@ -103,7 +111,7 @@ streamlit run main.py
 
 1. Phase 1: Run the first phase using:
     ```
-    streamlit run frontend.py
+    streamlit run fronted.py
     ```
 
 2. Phase 2: Run the second phase using:
@@ -117,6 +125,53 @@ streamlit run main.py
     ```
 
 Ensure that all dependencies are installed before running the scripts.
+
+---
+
+## Configuration
+
+Copy `.env.example` to `.env` and set your keys:
+
+```bash
+cp .env.example .env   # Windows: copy .env.example .env
+```
+
+| Variable | Purpose |
+|----------|---------|
+| `GROQ_API_KEY` | Groq chat API (default provider) |
+| `LLM_PROVIDER` | `groq` or `ollama` (for fine-tuned local model) |
+| `OLLAMA_CHAT_MODEL` | Ollama model name after export (e.g. `legal-assistant-lora`) |
+| `EMBEDDING_MODEL` | Ollama embedding model (`ollama pull` first) |
+
+Shared RAG logic lives in `rag_core.py`. The app loads a **persistent** FAISS index under `vectorstore/`.
+
+---
+
+## Open-source fine-tuning (QLoRA)
+
+1. **Build training data** from PDFs:
+   ```bash
+   python training/prepare_dataset.py --pdf pdfs/your.pdf --synthetic --max-examples 50
+   ```
+   Review and edit `data/legal_rag_sft.jsonl` (remove placeholders).
+
+2. **Install training dependencies** (GPU recommended):
+   ```bash
+   pip install -r requirements-train.txt
+   ```
+
+3. **Fine-tune**:
+   ```bash
+   python training/finetune_unsloth.py --dataset data/legal_rag_sft.jsonl
+   ```
+
+4. **Export to Ollama** — follow `training/EXPORT_OLLAMA.md`, then set `LLM_PROVIDER=ollama` in `.env`.
+
+5. **Evaluate** (after indexing a PDF):
+   ```bash
+   copy data\eval.sample.jsonl data\eval.jsonl
+   python training/eval.py --eval-file data/eval.jsonl
+   ```
 
 ---
 
